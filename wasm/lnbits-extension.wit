@@ -1,0 +1,45 @@
+package lnbits:extension;
+interface host {
+  record storage-get-request { table: string, id: string }
+  record storage-get-response { data-json: option<string> }
+  record storage-set-request { table: string, data-json: string }
+  record storage-set-response { ok: bool }
+  record storage-delete-request { table: string, id: string }
+  record storage-delete-response { ok: bool }
+  record storage-paginated-request {
+    table: string, filters-json: string, search: string,
+    search-fields: list<string>, sort-by: string, descending: bool,
+    limit: u32, offset: u32
+  }
+  record storage-public-paginated-request {
+    table: string, source-id: string, filters-json: string, search: string,
+    search-fields: list<string>, sort-by: string, descending: bool,
+    limit: u32, offset: u32
+  }
+  record storage-paginated-response { rows-json: string, total: u64 }
+  record random-id-request { prefix: string }
+  record random-id-response { id: string }
+  record now-response { timestamp: u64 }
+  storage-get: func(request: storage-get-request) -> storage-get-response;
+  storage-get-public: func(request: storage-get-request) -> storage-get-response;
+  storage-set: func(request: storage-set-request) -> storage-set-response;
+  storage-delete: func(request: storage-delete-request) -> storage-delete-response;
+  storage-get-paginated: func(request: storage-paginated-request) -> storage-paginated-response;
+  storage-get-public-paginated: func(request: storage-public-paginated-request) -> storage-paginated-response;
+  random-id: func(request: random-id-request) -> random-id-response;
+  now: func() -> now-response;
+}
+world extension {
+  import host;
+  export list-dashboards: func(request-json: string) -> string;
+  export get-dashboard: func(request-json: string) -> string;
+  export create-dashboard: func(request-json: string) -> string;
+  export update-dashboard: func(request-json: string) -> string;
+  export delete-dashboard: func(request-json: string) -> string;
+  export list-items: func(request-json: string) -> string;
+  export get-item: func(request-json: string) -> string;
+  export create-item: func(request-json: string) -> string;
+  export update-item: func(request-json: string) -> string;
+  export delete-item: func(request-json: string) -> string;
+  export get-public: func(request-json: string) -> string;
+}

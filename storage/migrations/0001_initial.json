@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "description": "Create owner-scoped dashboards and link items.",
+  "operations": [
+    {
+      "op": "create_table",
+      "table": "dashboards",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "deleted",
+          "type": "boolean"
+        },
+        {
+          "name": "created_at",
+          "type": "integer"
+        },
+        {
+          "name": "updated_at",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "op": "create_table",
+      "table": "items",
+      "fields": [
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "owner_data_id",
+          "type": "string"
+        },
+        {
+          "name": "name",
+          "type": "string"
+        },
+        {
+          "name": "link",
+          "type": "string"
+        },
+        {
+          "name": "icon",
+          "type": "string"
+        },
+        {
+          "name": "created_at",
+          "type": "integer"
+        },
+        {
+          "name": "updated_at",
+          "type": "integer"
+        }
+      ]
+    },
+    {
+      "op": "create_index",
+      "table": "items",
+      "name": "items_dashboard",
+      "field": "owner_data_id"
+    }
+  ]
+}

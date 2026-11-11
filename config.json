@@ -1,0 +1,188 @@
+{
+  "id": "dashboardwasm",
+  "name": "Dashboard WASM",
+  "short_description": "Public link dashboards in a WASM sandbox.",
+  "version": "0.1.0",
+  "min_lnbits_version": "1.7.1",
+  "extension_type": "wasm",
+  "wasm": {
+    "module": "wasm/module.wasm",
+    "wit": "wasm/lnbits-extension.wit",
+    "world": "extension",
+    "exports": [
+      {
+        "name": "list-dashboards",
+        "visibility": "authenticated"
+      },
+      {
+        "name": "get-dashboard",
+        "visibility": "authenticated"
+      },
+      {
+        "name": "create-dashboard",
+        "visibility": "authenticated"
+      },
+      {
+        "name": "update-dashboard",
+        "visibility": "authenticated"
+      },
+      {
+        "name": "delete-dashboard",
+        "visibility": "authenticated"
+      },
+      {
+        "name": "list-items",
+        "visibility": "authenticated"
+      },
+      {
+        "name": "get-item",
+        "visibility": "authenticated"
+      },
+      {
+        "name": "create-item",
+        "visibility": "authenticated"
+      },
+      {
+        "name": "update-item",
+        "visibility": "authenticated"
+      },
+      {
+        "name": "delete-item",
+        "visibility": "authenticated"
+      },
+      {
+        "name": "get-public",
+        "visibility": "public"
+      }
+    ]
+  },
+  "ui_routes": [
+    {
+      "path": "/dashboardwasm",
+      "entrypoint": "ui/admin.html",
+      "auth": "user"
+    },
+    {
+      "path": "/dashboardwasm/{id}",
+      "entrypoint": "ui/public.html",
+      "auth": "public",
+      "path_params": {
+        "id": "id"
+      }
+    }
+  ],
+  "api_routes": [
+    {
+      "method": "GET",
+      "path": "/dashboards",
+      "export": "list-dashboards",
+      "auth": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/dashboards",
+      "export": "create-dashboard",
+      "auth": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/dashboards/{id}",
+      "export": "get-dashboard",
+      "auth": "user",
+      "path_params": {
+        "id": "id"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/dashboards/{id}",
+      "export": "update-dashboard",
+      "auth": "user",
+      "path_params": {
+        "id": "id"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/dashboards/{id}",
+      "export": "delete-dashboard",
+      "auth": "user",
+      "path_params": {
+        "id": "id"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/items",
+      "export": "list-items",
+      "auth": "user"
+    },
+    {
+      "method": "POST",
+      "path": "/items",
+      "export": "create-item",
+      "auth": "user"
+    },
+    {
+      "method": "GET",
+      "path": "/items/{id}",
+      "export": "get-item",
+      "auth": "user",
+      "path_params": {
+        "id": "id"
+      }
+    },
+    {
+      "method": "PUT",
+      "path": "/items/{id}",
+      "export": "update-item",
+      "auth": "user",
+      "path_params": {
+        "id": "id"
+      }
+    },
+    {
+      "method": "DELETE",
+      "path": "/items/{id}",
+      "export": "delete-item",
+      "auth": "user",
+      "path_params": {
+        "id": "id"
+      }
+    },
+    {
+      "method": "GET",
+      "path": "/public/{id}",
+      "export": "get-public",
+      "auth": "public",
+      "path_params": {
+        "id": "id"
+      }
+    }
+  ],
+  "permissions": [
+    {
+      "id": "ext.storage.read",
+      "description": "Read your dashboards and items."
+    },
+    {
+      "id": "ext.storage.write",
+      "description": "Manage your dashboards and items."
+    },
+    {
+      "id": "ext.storage.read_public",
+      "description": "Display the selected public dashboard and its links.",
+      "policies": [
+        {
+          "table_name": "dashboards",
+          "public_fields": ["id", "name", "deleted"]
+        },
+        {
+          "table_name": "items",
+          "source_id_field": "owner_data_id",
+          "public_fields": ["id", "owner_data_id", "name", "link", "icon"]
+        }
+      ]
+    }
+  ]
+}
