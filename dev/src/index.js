@@ -6,8 +6,13 @@ function run(op, raw) {
     const request = JSON.parse(raw || '{}')
     if (!request || typeof request !== 'object' || Array.isArray(request))
       throw new Error('Invalid request.')
-    return JSON.stringify({ok: true, data: domain[op](request)})
+    const data = domain[op](request)
+    if (op === 'dashboardManifest' || op === 'downloadQr')
+      return JSON.stringify(data)
+    return JSON.stringify({ok: true, data})
   } catch (error) {
+    if (op === 'downloadQr')
+      return JSON.stringify({status: 400, body: {detail: 'QR unavailable.'}})
     return JSON.stringify({
       ok: false,
       error:
@@ -46,6 +51,12 @@ export function updateItem(request) {
 }
 export function deleteItem(request) {
   return run('deleteItem', request)
+}
+export function dashboardManifest(request) {
+  return run('dashboardManifest', request)
+}
+export function downloadQr(request) {
+  return run('downloadQr', request)
 }
 export function getPublic(request) {
   return run('getPublic', request)

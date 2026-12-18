@@ -104,7 +104,7 @@
     column('ID', 'id')
   ]
   const publicUrl = id =>
-    `${location.origin}/ext/${extensionId}/${encodeURIComponent(id)}`
+    `${location.origin}/ext/${extensionId}/${encodeURIComponent(id)}/`
   const section = children => h(Q.QCardSection, {}, () => children)
   const card = (children, props = {}) => h(Q.QCard, props, () => children)
   const row = (children, cls = '') =>
@@ -175,15 +175,37 @@
       () => card(children, {class: 'q-pa-lg q-pt-md dashboard-dialog'})
     )
   }
-  function qr(value) {
+  function qr(id) {
+    const value = publicUrl(id)
     return h('div', {class: 'qr'}, [
       h(window.QrcodeVue.default || window.QrcodeVue, {
         value,
-        size: 260,
-        level: 'M',
-        renderAs: 'svg'
+        size: 512,
+        level: 'Q',
+        renderAs: 'canvas',
+        margin: 4,
+        'aria-label': 'Scan to open this dashboard'
       })
     ])
+  }
+  function qrPng() {
+    const canvas = document.querySelector('.qr canvas')
+    if (!canvas) throw new Error('QR code is still loading.')
+    // Keep the output size independent of the screen's pixel density.
+    const output = document.createElement('canvas')
+    output.width = output.height = 512
+    output.getContext('2d').drawImage(canvas, 0, 0, 512, 512)
+    return output.toDataURL('image/png')
+  }
+  function printQr() {
+    return client.request('ui.print_document', {
+      html: `<div style="text-align:center"><img width="320" height="320" alt="Dashboard QR" src="${qrPng()}"></div>`
+    })
+  }
+  function downloadQr() {
+    return api(`/qr/${encodeURIComponent(state.share)}`, 'POST', {
+      qr: {png: qrPng().split(',')[1]}
+    })
   }
   async function load(kind, next = state[`${kind}Page`]) {
     const query = new URLSearchParams({
@@ -345,12 +367,12 @@
                     'qr_code',
                     'Show QR Code',
                     () => {
-                      state.share = publicUrl(props.row.id)
+                      state.share = props.row.id
                     },
                     'light-green'
                   ),
                   iconButton('launch', 'Open public page', () =>
-                    client.openNewTab(publicUrl(props.row.id))
+                    openLink(publicUrl(props.row.id))
                   )
                 ]
               : []),
@@ -477,6 +499,16 @@
                   'code',
                   {class: 'api-path'},
                   `GET /api/v1/ext/${extensionId}/public/{id}`
+                ),
+                h(
+                  'code',
+                  {class: 'api-path'},
+                  `GET /api/v1/ext/${extensionId}/manifest/{id}`
+                ),
+                h(
+                  'code',
+                  {class: 'api-path'},
+                  `POST /api/v1/ext/${extensionId}/qr/{id}`
                 )
               ])
           ),
@@ -548,7 +580,7 @@
         flat(
           undefined,
           () => {
-            state.share = publicUrl(source.id)
+            state.share = source.id
           },
           {
             round: true,
@@ -677,17 +709,29 @@
         state.share
           ? [
               qr(state.share),
-              h('p', {class: 'text-center break-all q-mt-md'}, state.share),
-              row([
-                btn('Copy link', () => Q.copyToClipboard(state.share)),
-                flat(
-                  'Close',
-                  () => {
+              h(
+                'div',
+                {class: 'text-center text-subtitle2 q-mt-md'},
+                'Scan to open this dashboard'
+              ),
+              h(
+                'p',
+                {class: 'text-center text-caption break-all'},
+                publicUrl(state.share)
+              ),
+              row(
+                [
+                  btn('Copy link', () =>
+                    Q.copyToClipboard(publicUrl(state.share))
+                  ),
+                  flat('Save PNG', downloadQr, {icon: 'file_download'}),
+                  flat('Print / PDF', printQr, {icon: 'print'}),
+                  flat('Close', () => {
                     state.share = null
-                  },
-                  {class: 'q-ml-auto'}
-                )
-              ])
+                  })
+                ],
+                'justify-center qr-actions'
+              )
             ]
           : []
       ),

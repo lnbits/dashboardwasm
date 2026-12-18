@@ -41,5 +41,7 @@ world extension {
   export create-item: func(request-json: string) -> string;
   export update-item: func(request-json: string) -> string;
   export delete-item: func(request-json: string) -> string;
+  export dashboard-manifest: func(request-json: string) -> string;
+  export download-qr: func(request-json: string) -> string;
   export get-public: func(request-json: string) -> string;
 }

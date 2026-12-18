@@ -14,8 +14,13 @@ body {
   width: 500px;
   max-width: calc(100vw - 32px);
 }
-.dashboard-select {
+.row > .dashboard-select.q-field {
+  flex-basis: 210px;
   min-width: 160px;
+  max-width: 100%;
+}
+.dashboard-search.q-field {
+  min-width: 140px;
 }
 .dashboard-public {
   min-height: calc(100vh - 32px);
@@ -29,16 +34,22 @@ body {
 }
 .qr {
   margin: auto;
-  padding: 16px;
-  width: fit-content;
+  width: 280px;
   max-width: 100%;
   background: white;
   border-radius: 4px;
   line-height: 0;
 }
-.qr svg {
-  max-width: 100%;
-  height: auto;
+.qr canvas {
+  /* Override QrcodeVue's inline pixel size on narrow screens. */
+  width: 100% !important;
+  height: auto !important;
+}
+.qr-actions {
+  gap: 8px;
+}
+.qr-actions .q-btn {
+  padding: 4px 8px;
 }
 .break-all,
 .api-path {
@@ -69,11 +80,12 @@ body {
   #app {
     padding: 12px;
   }
-  .dashboard-select {
-    min-width: 120px;
+  .dashboard-search.q-field,
+  .row > .dashboard-select.q-field {
+    flex-basis: 100%;
+    padding-right: 0;
   }
-}
-
-.dashboard-search {
-  min-width: 140px;
+  .qr-actions .q-btn {
+    flex: 1 1 calc(50% - 8px);
+  }
 }
