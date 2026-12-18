@@ -65,6 +65,11 @@ function createDomain(host) {
     if (!row || row.deleted) fail('Dashboard not found.')
     return row
   }
+  function publicDashboard(id) {
+    const row = host.getPublic('dashboards', identifier(id))
+    if (!row || row.deleted) fail('Dashboard not found.')
+    return row
+  }
   function item(id) {
     const row = host.get('items', identifier(id))
     if (!row) fail('Item not found.')
@@ -126,8 +131,9 @@ function createDomain(host) {
     },
     listItems(request) {
       const filters = {}
-      if (request.owner_data_id)
-        filters.owner_data_id = dashboard(request.owner_data_id).id
+      // The LNbits HTTP adapter converts query names to camelCase.
+      const ownerId = request.ownerDataId ?? request.owner_data_id
+      if (ownerId) filters.owner_data_id = dashboard(ownerId).id
       const page = host.page('items', {
         ...pagination(request, [
           'name',
@@ -168,12 +174,52 @@ function createDomain(host) {
       host.delete('items', current.id)
       return {success: true}
     },
+    dashboardManifest(request) {
+      const source = publicDashboard(request.id)
+      const label = Array.from('Dashboard ' + source.name)
+      const name = label.slice(0, 128).join('')
+      const short_name = label.slice(0, 64).join('')
+      return {
+        name,
+        short_name,
+        description: 'LNbits dashboard',
+        background_color: '#1F2234',
+        theme_color: '#2C1F34',
+        shortcuts: [{name, short_name}],
+        display: 'standalone',
+        icons: [192, 512].map(size => ({
+          src: `/ext-assets/dashboardwasm/maskable_icon_x${size}.png`,
+          sizes: `${size}x${size}`
+        }))
+      }
+    },
+    downloadQr(request) {
+      publicDashboard(request.id)
+      // Accept only a nested POST body, never query-string image data. The
+      // prefix covers the PNG signature and 512 x 512 IHDR dimensions. Core
+      // validates all bytes and decodes the image before sending the attachment.
+      const png = request.qr?.png
+      if (
+        typeof png !== 'string' ||
+        png.length > 131072 ||
+        !png.startsWith('iVBORw0KGgoAAAANSUhEUgAAAgAAAAIA') ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(png)
+      )
+        fail('Invalid QR image.')
+      return {
+        status: 200,
+        download: {
+          filename: 'dashboard-qr.png',
+          content_type: 'image/png',
+          encoding: 'base64'
+        },
+        body: png
+      }
+    },
     getPublic(request) {
-      const id = identifier(request.id)
-      const source = host.getPublic('dashboards', id)
-      if (!source || source.deleted) fail('Dashboard not found.')
+      const source = publicDashboard(request.id)
       // Anonymous reads use field-filtered public host APIs, never owner context.
-      const page = host.publicPage('items', id, {
+      const page = host.publicPage('items', source.id, {
         limit: integer(request.limit, 50, 1, 100),
         offset: integer(request.offset, 0, 0, 1000000),
         sortBy: 'id'
@@ -227,7 +273,7 @@ function validateIcon(value) {
 }
 
 function pagination(request, sortFields) {
-  const sortBy = request.sort_by || 'updated_at'
+  const sortBy = request.sortBy || request.sort_by || 'updated_at'
   if (!sortFields.includes(sortBy)) fail('Invalid sort field.')
   const descending =
     request.descending === undefined ? true : request.descending
@@ -283,8 +329,13 @@ function run(op, raw) {
     const request = JSON.parse(raw || '{}')
     if (!request || typeof request !== 'object' || Array.isArray(request))
       throw new Error('Invalid request.')
-    return JSON.stringify({ok: true, data: domain[op](request)})
+    const data = domain[op](request)
+    if (op === 'dashboardManifest' || op === 'downloadQr')
+      return JSON.stringify(data)
+    return JSON.stringify({ok: true, data})
   } catch (error) {
+    if (op === 'downloadQr')
+      return JSON.stringify({status: 400, body: {detail: 'QR unavailable.'}})
     return JSON.stringify({
       ok: false,
       error:
@@ -323,6 +374,12 @@ export function updateItem(request) {
 }
 export function deleteItem(request) {
   return run('deleteItem', request)
+}
+export function dashboardManifest(request) {
+  return run('dashboardManifest', request)
+}
+export function downloadQr(request) {
+  return run('downloadQr', request)
 }
 export function getPublic(request) {
   return run('getPublic', request)

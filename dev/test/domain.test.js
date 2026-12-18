@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
 import {createDomain, validateLink, validateIcon} from '../src/domain.js'
 
 function fixture() {
@@ -246,4 +247,85 @@ test('names are bounded plain text, with markup preserved only as text', () => {
   )
   for (const name of ['', ' ', 123, 'a'.repeat(201), 'a\u0000b'])
     assert.throws(() => alice.createDashboard({name}))
+})
+
+test('manifest uses the public name, respects size limits and stops on deletion', () => {
+  const {alice, bob, dashboard} = fixture()
+  const request = {id: dashboard.id}
+  const manifest = bob.dashboardManifest(request)
+  assert.equal(manifest.name, 'Dashboard My links')
+  assert.equal(manifest.display, 'standalone')
+  assert.deepEqual(manifest.shortcuts, [
+    {name: manifest.name, short_name: manifest.short_name}
+  ])
+  assert.deepEqual(
+    manifest.icons.map(i => i.sizes),
+    ['192x192', '512x512']
+  )
+  assert.deepEqual(Object.keys(manifest).sort(), [
+    'background_color',
+    'description',
+    'display',
+    'icons',
+    'name',
+    'short_name',
+    'shortcuts',
+    'theme_color'
+  ])
+  const name = 'a'.repeat(53) + '🚀' + 'a'.repeat(64) + '🚀'
+  alice.updateDashboard({...request, name})
+  const renamed = bob.dashboardManifest({
+    ...request,
+    name: 'Override',
+    icons: []
+  })
+  assert.equal(renamed.name, 'Dashboard ' + name.slice(0, -2))
+  assert.equal(renamed.short_name, 'Dashboard ' + 'a'.repeat(53) + '🚀')
+  alice.deleteDashboard(request)
+  assert.throws(() => bob.dashboardManifest(request), /not found/)
+})
+
+test('QR download only returns bounded PNG attachments for active dashboards', () => {
+  const {alice, bob, dashboard} = fixture()
+  const png = readFileSync(
+    new URL('../../static/maskable_icon_x512.png', import.meta.url)
+  ).toString('base64')
+  const request = {id: dashboard.id, qr: {png}, filename: 'untrusted.svg'}
+  assert.deepEqual(bob.downloadQr(request), {
+    status: 200,
+    download: {
+      filename: 'dashboard-qr.png',
+      content_type: 'image/png',
+      encoding: 'base64'
+    },
+    body: png
+  })
+  for (const qr of [
+    png,
+    null,
+    {png: '<svg/>'},
+    {png: png + 'A'.repeat(131072)},
+    {png: png + '?'},
+    {png: 1}
+  ])
+    assert.throws(() => bob.downloadQr({...request, qr}), /Invalid QR/)
+  alice.deleteDashboard(dashboard)
+  assert.throws(() => bob.downloadQr(request), /not found/)
+})
+
+test('HTTP query parameters sort and filter items after host normalization', () => {
+  const {alice, dashboard, add} = fixture()
+  const other = alice.createDashboard({name: 'Other'})
+  add({owner_data_id: other.id, name: 'Different dashboard'})
+  add({name: 'B'})
+  add({name: 'A'})
+  const result = alice.listItems({
+    ownerDataId: dashboard.id,
+    sortBy: 'name',
+    descending: 'false'
+  })
+  assert.deepEqual(
+    result.data.map(i => i.name),
+    ['A', 'B']
+  )
 })

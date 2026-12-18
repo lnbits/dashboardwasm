@@ -3,7 +3,7 @@
   "name": "Dashboard WASM",
   "short_description": "Public link dashboards in a WASM sandbox.",
   "version": "0.1.0",
-  "min_lnbits_version": "1.7.1",
+  "min_lnbits_version": "1.8.0-rc1",
   "extension_type": "wasm",
   "wasm": {
     "module": "wasm/module.wasm",
@@ -51,6 +51,14 @@
         "visibility": "authenticated"
       },
       {
+        "name": "dashboard-manifest",
+        "visibility": "public"
+      },
+      {
+        "name": "download-qr",
+        "visibility": "public"
+      },
+      {
         "name": "get-public",
         "visibility": "public"
       }
@@ -65,6 +73,8 @@
     {
       "path": "/dashboardwasm/{id}",
       "entrypoint": "ui/public.html",
+      "hide_header": true,
+      "web_manifest": "/manifest/{id}",
       "auth": "public",
       "path_params": {
         "id": "id"
@@ -151,6 +161,21 @@
       }
     },
     {
+      "method": "POST",
+      "path": "/qr/{id}",
+      "export": "download-qr",
+      "auth": "public",
+      "response_mode": "http",
+      "path_params": {"id": "id"}
+    },
+    {
+      "method": "GET",
+      "path": "/manifest/{id}",
+      "export": "dashboard-manifest",
+      "auth": "public",
+      "path_params": {"id": "id"}
+    },
+    {
       "method": "GET",
       "path": "/public/{id}",
       "export": "get-public",
@@ -161,6 +186,10 @@
     }
   ],
   "permissions": [
+    {
+      "id": "ext.download",
+      "description": "Download the dashboard QR as a PNG after confirmation."
+    },
     {
       "id": "ext.storage.read",
       "description": "Read your dashboards and items."
